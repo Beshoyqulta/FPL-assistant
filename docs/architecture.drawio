@@ -1,0 +1,175 @@
+<mxfile host="app.diagrams.net" modified="2026-12-02T19:30:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="fpl-graphrag-arch" name="System &amp; LangGraph Architecture">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1650" pageHeight="1050" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="FPL GraphRAG Assistant — System &amp; LangGraph Architecture" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#1e293b;" vertex="1" parent="1">
+          <mxGeometry x="30" y="15" width="700" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- FRONTEND GROUP -->
+        <mxCell id="grp_fe" value="Next.js 15 Frontend (:3000)" style="swimlane;whiteSpace=wrap;html=1;rounded=1;fillColor=#eff6ff;strokeColor=#2563eb;fontStyle=1;fontSize=13;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="30" y="70" width="240" height="390" as="geometry" />
+        </mxCell>
+        <mxCell id="fe_bar" value="ManagerBar&#xa;(Manager ID, Bank, Value, Health)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#3b82f6;fontSize=11;" vertex="1" parent="grp_fe">
+          <mxGeometry x="20" y="45" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="fe_pitch" value="PitchView&#xa;(Starting XI + Bench, Next-3 FDR, Injury Flags)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontSize=11;" vertex="1" parent="grp_fe">
+          <mxGeometry x="20" y="125" width="200" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="fe_chat" value="ChatPanel&#xa;(SSE Streaming, Multi-Turn Thread, Thumbs Feedback)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#3b82f6;fontSize=11;" vertex="1" parent="grp_fe">
+          <mxGeometry x="20" y="210" width="200" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="fe_insp" value="GraphInspector Drawer&#xa;(Guard Verdicts, Resolved Entities, Cypher &amp; Raw Rows)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#64748b;fontSize=11;" vertex="1" parent="grp_fe">
+          <mxGeometry x="20" y="300" width="200" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- FASTAPI BACKEND GROUP -->
+        <mxCell id="grp_api" value="FastAPI Backend (:8000)" style="swimlane;whiteSpace=wrap;html=1;rounded=1;fillColor=#f0fdf4;strokeColor=#16a34a;fontStyle=1;fontSize=13;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="330" y="70" width="230" height="390" as="geometry" />
+        </mxCell>
+        <mxCell id="api_chat" value="POST /api/chat/stream&#xa;(SSE Node Progress + Final Answer)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;fontSize=11;" vertex="1" parent="grp_api">
+          <mxGeometry x="15" y="45" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="api_squad" value="GET /api/squad/{manager_id}&#xa;(15-Man Picks + Neo4j FDR)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;fontSize=11;" vertex="1" parent="grp_api">
+          <mxGeometry x="15" y="125" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="api_fb" value="POST /api/feedback&#xa;(User Scores -&gt; Langfuse)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;fontSize=11;" vertex="1" parent="grp_api">
+          <mxGeometry x="15" y="205" width="200" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="api_sync" value="APScheduler Daily Sync&#xa;&amp; POST /api/admin/sync&#xa;(ETL + Features + Embeddings)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef9c3;strokeColor=#ca8a04;fontSize=11;" vertex="1" parent="grp_api">
+          <mxGeometry x="15" y="285" width="200" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- LANGGRAPH WORKFLOW GROUP -->
+        <mxCell id="grp_lg" value="LangGraph Multi-Node GraphRAG Agent (with Input/Output Guardrails &amp; Self-Correction Loop)" style="swimlane;whiteSpace=wrap;html=1;rounded=1;fillColor=#faf5ff;strokeColor=#7e22ce;fontStyle=1;fontSize=13;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="620" y="70" width="990" height="470" as="geometry" />
+        </mxCell>
+
+        <mxCell id="lg_ig" value="1. Input Guardrail Agent&#xa;(Regex + gemini-2.5-flash)&#xa;Blocks Prompt/Cypher Injection" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe4e6;strokeColor=#e11d48;fontStyle=1;fontSize=11;" vertex="1" parent="grp_lg">
+          <mxGeometry x="25" y="55" width="190" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_refuse" value="Safe Refusal&#xa;(Short-Circuit END)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fecdd3;strokeColor=#be123c;fontSize=11;" vertex="1" parent="grp_lg">
+          <mxGeometry x="45" y="180" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_sq" value="2. Squad Loader&#xa;(Optional Manager ID)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;fontSize=11;" vertex="1" parent="grp_lg">
+          <mxGeometry x="260" y="60" width="160" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_plan" value="3. Planner Agent&#xa;(gemini-2.5-flash)&#xa;1-3 Sub-Queries + Vector Flag" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;fontSize=11;" vertex="1" parent="grp_lg">
+          <mxGeometry x="465" y="55" width="190" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_res" value="4. Entity Resolver&#xa;Fulltext + Vector Search&#xa;(Fuzzy Names -&gt; Exact IDs)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=11;" vertex="1" parent="grp_lg">
+          <mxGeometry x="710" y="55" width="210" height="75" as="geometry" />
+        </mxCell>
+
+        <mxCell id="lg_cyp" value="5. Cypher Generator&#xa;(gemini-2.5-pro)&#xa;Categorized Schema + Few-Shots" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#6d28d9;fontStyle=1;fontSize=11;" vertex="1" parent="grp_lg">
+          <mxGeometry x="710" y="200" width="210" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_exec" value="6. Read-Only Validator &amp; Executor&#xa;Regex Guard + EXPLAIN + Read TX" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;fontStyle=1;fontSize=11;" vertex="1" parent="grp_lg">
+          <mxGeometry x="440" y="200" width="220" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_syn" value="7. FPL Analyst Synthesizer&#xa;(gemini-2.5-pro)&#xa;Data-Backed Verdict &amp; Tables" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#6d28d9;fontStyle=1;fontSize=11;" vertex="1" parent="grp_lg">
+          <mxGeometry x="440" y="350" width="220" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_og" value="8. Output Guardrail Agent&#xa;(Leak Regex + gemini-2.5-flash)&#xa;Blocks Leaks &amp; Indirect Injection" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe4e6;strokeColor=#e11d48;fontStyle=1;fontSize=11;" vertex="1" parent="grp_lg">
+          <mxGeometry x="150" y="350" width="220" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_fb" value="Sanitized Fallback" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fecdd3;strokeColor=#be123c;fontSize=11;" vertex="1" parent="grp_lg">
+          <mxGeometry x="185" y="265" width="150" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- Internal LangGraph Edges -->
+        <mxCell id="e_ig_ref" value="Blocked" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#e11d48;fontSize=10;" edge="1" parent="grp_lg" source="lg_ig" target="lg_refuse">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ig_sq" value="Allowed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16a34a;fontSize=10;" edge="1" parent="grp_lg" source="lg_ig" target="lg_sq">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_sq_pl" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7e22ce;" edge="1" parent="grp_lg" source="lg_sq" target="lg_plan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_pl_res" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7e22ce;" edge="1" parent="grp_lg" source="lg_plan" target="lg_res">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_res_cyp" value="needs_cypher" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7e22ce;fontSize=10;" edge="1" parent="grp_lg" source="lg_res" target="lg_cyp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cyp_ex" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1d4ed8;" edge="1" parent="grp_lg" source="lg_cyp" target="lg_exec">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ex_retry" value="Error / 0 rows (retries &lt; 3)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#d97706;dashed=1;fontSize=10;" edge="1" parent="grp_lg" source="lg_exec" target="lg_cyp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="550" y="160" />
+              <mxPoint x="815" y="160" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_ex_syn" value="Success / Max Retries" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16a34a;fontSize=10;" edge="1" parent="grp_lg" source="lg_exec" target="lg_syn">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_syn_og" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7e22ce;" edge="1" parent="grp_lg" source="lg_syn" target="lg_og">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_og_fb" value="Flagged" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#e11d48;fontSize=10;" edge="1" parent="grp_lg" source="lg_og" target="lg_fb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- DATA & EXTERNAL SERVICES ROW -->
+        <mxCell id="ext_fpl" value="Official FPL Public API&#xa;• /bootstrap-static/&#xa;• /fixtures/&#xa;• /element-summary/{id}/&#xa;• /entry/{id}/picks/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontStyle=1;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="30" y="590" width="240" height="120" as="geometry" />
+        </mxCell>
+
+        <mxCell id="db_sqlite" value="SQLite Checkpointer&#xa;(checkpoints.sqlite)&#xa;Multi-turn thread_id memory" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#f1f5f9;strokeColor=#475569;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="330" y="590" width="220" height="120" as="geometry" />
+        </mxCell>
+
+        <mxCell id="db_neo4j" value="Neo4j 5.26 (Docker :7474 / :7687)&#xa;• Knowledge Graph (5 Labels, 6 Rel Types)&#xa;• Fulltext Index: player_team_fulltext&#xa;• Vector Index: player_profile_vector (384d)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#dbeafe;strokeColor=#1d4ed8;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="620" y="590" width="320" height="130" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ext_gemini" value="Google Gemini + Local Embeddings&#xa;• gemini-2.5-flash (Guards, Planner, Judge)&#xa;• gemini-2.5-pro (Cypher Gen, Synthesizer)&#xa;• all-MiniLM-L6-v2 (Local 384d Vectors)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0e7ff;strokeColor=#4338ca;fontStyle=1;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="980" y="590" width="290" height="130" as="geometry" />
+        </mxCell>
+
+        <mxCell id="obs_lf" value="Self-Hosted Langfuse (:3001 + Postgres)&#xa;• Node-Level Traces &amp; Token/Latency Metrics&#xa;• Guardrail &amp; User Feedback Scores&#xa;• Dataset: fpl-graphrag-eval-v1 (20 Cases)&#xa;• Offline Eval Loop (Deterministic + LLM Judge)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fce7f3;strokeColor=#db2777;fontStyle=1;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="590" width="310" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Cross-System Connections -->
+        <mxCell id="c_fe_api" value="HTTP / SSE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2563eb;endArrow=classic;startArrow=classic;fontSize=10;" edge="1" parent="1" source="grp_fe" target="grp_api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c_api_lg" value="astream()" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7e22ce;fontSize=10;" edge="1" parent="1" source="api_chat" target="lg_ig">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c_sync_fpl" value="Daily Fetch" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d97706;fontSize=10;" edge="1" parent="1" source="api_sync" target="ext_fpl">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c_sync_neo" value="UNWIND MERGE + Vectors" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1d4ed8;fontSize=10;" edge="1" parent="1" source="api_sync" target="db_neo4j">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="580" y="395" />
+              <mxPoint x="580" y="655" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c_lg_neo" value="Fulltext / Vector / Read-Only Cypher" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1d4ed8;endArrow=classic;startArrow=classic;fontSize=10;" edge="1" parent="1" source="grp_lg" target="db_neo4j">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c_lg_gem" value="LLM &amp; Embeddings" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#4338ca;endArrow=classic;startArrow=classic;fontSize=10;" edge="1" parent="1" source="grp_lg" target="ext_gemini">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c_lg_lf" value="CallbackHandler Traces &amp; Evals" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#db2777;fontSize=10;" edge="1" parent="1" source="grp_lg" target="obs_lf">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c_api_sq" value="Checkpoints" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;endArrow=classic;startArrow=classic;fontSize=10;" edge="1" parent="1" source="grp_api" target="db_sqlite">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

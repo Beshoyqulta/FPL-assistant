@@ -1,0 +1,70 @@
+services:
+  neo4j:
+    image: neo4j:5.26-community
+    container_name: fpl-neo4j
+    restart: unless-stopped
+    ports:
+      - "7474:7474" # Neo4j Browser
+      - "7687:7687" # Bolt protocol
+    environment:
+      NEO4J_AUTH: "${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-fplgraphpass}"
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_dbms_security_procedures_unrestricted: "apoc.*"
+      NEO4J_server_memory_heap_initial__size: "512m"
+      NEO4J_server_memory_heap_max__size: "1G"
+      NEO4J_server_memory_pagecache_size: "512m"
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  langfuse-db:
+    image: postgres:16-alpine
+    container_name: fpl-langfuse-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "${LANGFUSE_DB_USER:-langfuse}"
+      POSTGRES_PASSWORD: "${LANGFUSE_DB_PASSWORD:-langfusepass}"
+      POSTGRES_DB: "${LANGFUSE_DB_NAME:-langfuse}"
+    volumes:
+      - langfuse_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${LANGFUSE_DB_USER:-langfuse}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Lightweight self-hosted Langfuse (v2) — traces, datasets, eval runs, and user feedback scores
+  langfuse:
+    image: langfuse/langfuse:2
+    container_name: fpl-langfuse
+    restart: unless-stopped
+    depends_on:
+      langfuse-db:
+        condition: service_healthy
+    ports:
+      - "3001:3000"
+    environment:
+      DATABASE_URL: "postgresql://${LANGFUSE_DB_USER:-langfuse}:${LANGFUSE_DB_PASSWORD:-langfusepass}@langfuse-db:5432/${LANGFUSE_DB_NAME:-langfuse}"
+      NEXTAUTH_SECRET: "${LANGFUSE_NEXTAUTH_SECRET:-change-me-nextauth-secret-32-chars-min}"
+      SALT: "${LANGFUSE_SALT:-change-me-langfuse-salt-32-chars-min}"
+      NEXTAUTH_URL: "http://localhost:3001"
+      TELEMETRY_ENABLED: "false"
+      LANGFUSE_INIT_ORG_ID: "fpl-org"
+      LANGFUSE_INIT_ORG_NAME: "FPL Assistant"
+      LANGFUSE_INIT_PROJECT_ID: "fpl-graphrag"
+      LANGFUSE_INIT_PROJECT_NAME: "FPL GraphRAG"
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: "${LANGFUSE_PUBLIC_KEY:-pk-lf-fpl-local-dev}"
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: "${LANGFUSE_SECRET_KEY:-sk-lf-fpl-local-dev}"
+      LANGFUSE_INIT_USER_EMAIL: "${LANGFUSE_ADMIN_EMAIL:-admin@fpl.local}"
+      LANGFUSE_INIT_USER_NAME: "FPL Admin"
+      LANGFUSE_INIT_USER_PASSWORD: "${LANGFUSE_ADMIN_PASSWORD:-fpladmin123}"
+
+volumes:
+  neo4j_data:
+  neo4j_logs:
+  langfuse_pgdata:

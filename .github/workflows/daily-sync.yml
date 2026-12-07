@@ -1,0 +1,24 @@
+name: Daily FPL Graph Sync
+
+on:
+  schedule:
+    # Runs daily at 04:00 UTC (also keeps Neo4j AuraDB Free & HF Space awake)
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake up backend health endpoint
+        run: |
+          curl -fsS --retry 5 --retry-delay 10 "${{ secrets.BACKEND_URL }}/api/health"
+          echo ""
+
+      - name: Trigger daily FPL -> Neo4j sync
+        run: |
+          curl -fsS -X POST "${{ secrets.BACKEND_URL }}/api/admin/sync" \
+            -H "Content-Type: application/json" \
+            -H "X-Admin-Key: ${{ secrets.ADMIN_API_KEY }}" \
+            -d '{"skip_history": false, "skip_embeddings": false}'
+          echo ""
