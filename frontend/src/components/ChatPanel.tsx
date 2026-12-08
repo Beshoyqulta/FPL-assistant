@@ -24,7 +24,7 @@ interface ChatPanelProps {
 const GENERAL_PROMPTS = [
   "Who are the best budget midfielders under £7.5m right now?",
   "Which defenders under £5.5m have the easiest next 3 fixtures?",
-  "Compare Salah and Palmer over their last 5 Gameweeks",
+  "Compare Saka and Palmer over their last 5 Gameweeks",
   "Which popular players have injury doubts right now?",
 ];
 
@@ -35,10 +35,10 @@ const SQUAD_PROMPTS = [
   "Are any players in my squad injured or doubtful?",
 ];
 
-function friendlyStepLabel(node: string): string {
+function friendlyStepLabel(node: string, hasSquad: boolean): string {
   switch (node) {
     case "squad_loader":
-      return "Reviewing your squad...";
+      return hasSquad ? "Reviewing your squad..." : "Planning your analysis...";
     case "planner":
       return "Planning your analysis...";
     case "entity_resolver":
@@ -115,7 +115,13 @@ export function ChatPanel({
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === assistantId
-                  ? { ...m, currentStepLabel: friendlyStepLabel(step.node) }
+                  ? {
+                      ...m,
+                      currentStepLabel: friendlyStepLabel(
+                        step.node,
+                        Boolean(managerId)
+                      ),
+                    }
                   : m
               )
             );

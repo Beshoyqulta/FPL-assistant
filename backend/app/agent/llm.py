@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from typing import Any, List, Literal, Optional, Type, TypeVar
 
@@ -9,6 +10,7 @@ from pydantic import BaseModel
 
 from app.config import Settings, get_settings
 
+logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
 
 
@@ -81,6 +83,23 @@ def _extract_json_object(raw_text: str) -> str:
     return cleaned
 
 
+def _compact_schema_hint(schema_cls: Type[BaseModel]) -> str:
+    """Build a compact JSON key/type hint (much easier for small 1.7B models than full JSON Schema)."""
+    props = schema_cls.model_json_schema().get("properties", {})
+    compact = {}
+    for field_name, meta in props.items():
+        ftype = meta.get("type")
+        if not ftype and "anyOf" in meta:
+            types = [t.get("type") for t in meta["anyOf"] if t.get("type")]
+            ftype = " | ".join(types)
+        if ftype == "array":
+            item_t = (meta.get("items") or {}).get("type", "string")
+            compact[field_name] = [item_t]
+        else:
+            compact[field_name] = ftype or "string"
+    return json.dumps(compact)
+
+
 async def invoke_structured(
     schema_cls: Type[T],
     messages: List[BaseMessage],
@@ -89,21 +108,20 @@ async def invoke_structured(
     config: Optional[dict] = None,
     settings: Optional[Settings] = None,
 ) -> T:
-    """Invoke the active LLM and parse into a Pydantic schema (works on OpenRouter, Gemini & HF)."""
+    """Invoke the active LLM and parse into a Pydantic schema (with fast->pro fallback on empty/bad JSON)."""
     cfg = settings or get_settings()
     provider = cfg.llm_provider.lower().strip()
-    llm = get_chat_llm(tier=tier, temperature=temperature, settings=cfg)
 
     if provider == "gemini":
+        llm = get_chat_llm(tier=tier, temperature=temperature, settings=cfg)
         structured = llm.with_structured_output(schema_cls)
         return await structured.ainvoke(messages, config=config)
 
-    # OpenRouter / Hugging Face: prompt with JSON schema + validate with Pydantic
-    schema_json = json.dumps(schema_cls.model_json_schema(), indent=2)
+    # OpenRouter / Hugging Face: compact JSON instruction + automatic fast->pro fallback
+    compact_hint = _compact_schema_hint(schema_cls)
     json_instruction = (
-        "\n\nIMPORTANT: Respond with ONLY a single valid JSON object (no markdown fences, "
-        "no extra commentary) that strictly conforms to this JSON schema:\n"
-        f"{schema_json}"
+        "\n\nRespond with ONLY a single valid JSON object (no markdown fences, no extra text) "
+        f"using these exact keys and types: {compact_hint}"
     )
 
     patched_messages: List[BaseMessage] = list(messages)
@@ -114,7 +132,31 @@ async def invoke_structured(
     else:
         patched_messages.insert(0, SystemMessage(content=json_instruction.strip()))
 
-    response = await llm.ainvoke(patched_messages, config=config)
-    raw = response.content if isinstance(response.content, str) else str(response.content)
-    json_str = _extract_json_object(raw)
-    return schema_cls.model_validate_json(json_str)
+    tiers_to_try: List[Literal["fast", "pro"]] = (
+        ["fast", "pro"] if tier == "fast" else ["pro", "pro"]
+    )
+    last_exc: Optional[Exception] = None
+    for idx, active_tier in enumerate(tiers_to_try):
+        try:
+            llm = get_chat_llm(tier=active_tier, temperature=temperature, settings=cfg)
+            response = await llm.ainvoke(patched_messages, config=config)
+            raw = response.content if isinstance(response.content, str) else str(response.content)
+            if not raw.strip():
+                # Some reasoning models put output in additional_kwargs if content is empty
+                extra = getattr(response, "additional_kwargs", {}) or {}
+                raw = str(extra.get("reasoning_content") or extra.get("reasoning") or "")
+            json_str = _extract_json_object(raw)
+            if not json_str:
+                raise ValueError("Model returned empty response.")
+            return schema_cls.model_validate_json(json_str)
+        except Exception as exc:
+            last_exc = exc
+            logger.warning(
+                "Structured parse failed on tier=%s (attempt %d/%d): %s",
+                active_tier,
+                idx + 1,
+                len(tiers_to_try),
+                exc,
+            )
+
+    raise last_exc or RuntimeError("Structured LLM call failed.")

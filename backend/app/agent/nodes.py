@@ -236,22 +236,32 @@ async def planner_node(
             + ", ".join(names)
         )
 
-    plan: PlanOutput = await invoke_structured(
-        PlanOutput,
-        [
-            SystemMessage(content=PLANNER_PROMPT),
-            HumanMessage(
-                content=(
-                    f"Recent conversation:\n{history_text}\n"
-                    f"{squad_summary}\n\n"
-                    f"Current user question: {state['user_query']}"
-                )
-            ),
-        ],
-        tier="fast",
-        temperature=0.0,
-        config={"callbacks": _get_callbacks(config), "run_name": "planner_llm"},
-    )
+    try:
+        plan: PlanOutput = await invoke_structured(
+            PlanOutput,
+            [
+                SystemMessage(content=PLANNER_PROMPT),
+                HumanMessage(
+                    content=(
+                        f"Recent conversation:\n{history_text}\n"
+                        f"{squad_summary}\n\n"
+                        f"Current user question: {state['user_query']}"
+                    )
+                ),
+            ],
+            tier="fast",
+            temperature=0.0,
+            config={"callbacks": _get_callbacks(config), "run_name": "planner_llm"},
+        )
+    except Exception as exc:
+        logger.warning("Planner structured output failed, falling back to direct query: %s", exc)
+        plan = PlanOutput(
+            entity_mentions=[],
+            needs_cypher=True,
+            needs_vector_search=True,
+            sub_queries=[state["user_query"]],
+            vector_query=state["user_query"],
+        )
 
     sub_queries = plan.sub_queries[:3] if plan.sub_queries else (
         [state["user_query"]] if plan.needs_cypher else []
