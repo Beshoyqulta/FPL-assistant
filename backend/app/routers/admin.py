@@ -47,8 +47,11 @@ async def trigger_sync(
             x_admin_key, settings.admin_api_key
         ):
             raise HTTPException(status_code=401, detail="Invalid or missing X-Admin-Key header.")
-    return await run_full_sync(
-        skip_history=req.skip_history,
-        skip_embeddings=req.skip_embeddings,
-        include_zero_minutes=req.include_zero_minutes,
-    )
+    try:
+        return await run_full_sync(
+            skip_history=req.skip_history,
+            skip_embeddings=req.skip_embeddings,
+            include_zero_minutes=req.include_zero_minutes,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Sync failed: {exc}") from exc

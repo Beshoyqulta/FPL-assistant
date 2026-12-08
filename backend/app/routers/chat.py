@@ -43,7 +43,7 @@ def _build_inspector_payload(state: Dict[str, Any]) -> Dict[str, Any]:
 async def chat_stream(req: ChatRequest) -> StreamingResponse:
     runtime = get_agent_runtime()
     if runtime.graph is None:
-        raise HTTPException(status_code=503, detail="Agent runtime not initialized.")
+        await runtime.startup()
 
     thread_id = req.thread_id or str(uuid.uuid4())
     trace_id = str(uuid.uuid4())
@@ -114,7 +114,7 @@ async def chat_stream(req: ChatRequest) -> StreamingResponse:
 async def chat_sync(req: ChatRequest) -> Dict[str, Any]:
     runtime = get_agent_runtime()
     if runtime.graph is None:
-        raise HTTPException(status_code=503, detail="Agent runtime not initialized.")
+        await runtime.startup()
 
     thread_id = req.thread_id or str(uuid.uuid4())
     trace_id = str(uuid.uuid4())

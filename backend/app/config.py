@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     # Hugging Face Inference (used when LLM_PROVIDER=huggingface)
     hf_token: str = ""
     hf_model_fast: str = "Qwen/Qwen2.5-7B-Instruct"
-    hf_model_pro: str = "Qwen/Qwen2.5-72B-Instruct"
+    hf_model_pro: str = "Qwen/Qwen2.5-32B-Instruct"
 
     # Local Open-Source Embeddings (HuggingFace / sentence-transformers)
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
