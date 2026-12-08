@@ -7,7 +7,7 @@ from typing import Any, Dict, Optional
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
-from app.agent.llm import get_chat_llm, has_llm_credentials
+from app.agent.llm import has_llm_credentials, invoke_structured
 from app.config import Settings, get_settings
 from app.db.neo4j_client import CypherSafetyError, validate_read_only_cypher
 
@@ -85,10 +85,6 @@ async def evaluate_with_llm_judge(
         return {}
 
     try:
-        llm = get_chat_llm(tier="fast", temperature=0.0, settings=cfg).with_structured_output(
-            JudgeScores
-        )
-
         payload = json.dumps(
             {
                 "question": case["input"],
@@ -106,7 +102,8 @@ async def evaluate_with_llm_judge(
             indent=2,
         )
 
-        scores: JudgeScores = await llm.ainvoke(
+        scores: JudgeScores = await invoke_structured(
+            JudgeScores,
             [
                 SystemMessage(
                     content=(
@@ -117,7 +114,10 @@ async def evaluate_with_llm_judge(
                     )
                 ),
                 HumanMessage(content=payload),
-            ]
+            ],
+            tier="fast",
+            temperature=0.0,
+            settings=cfg,
         )
         return {
             "faithfulness": scores.faithfulness,

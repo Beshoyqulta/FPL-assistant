@@ -10,7 +10,7 @@ from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel, Field
 
 from app.agent.guardrails import run_input_guardrail, run_output_guardrail
-from app.agent.llm import get_chat_llm
+from app.agent.llm import get_chat_llm, invoke_structured
 from app.agent.prompts import (
     CYPHER_GEN_SYSTEM_PROMPT,
     PLANNER_PROMPT,
@@ -216,8 +216,6 @@ async def planner_node(
     state: AgentState, config: Optional[RunnableConfig] = None
 ) -> Dict[str, Any]:
     """Node 3: Plan entity lookups, vector search, and 1-3 focused Cypher sub-queries."""
-    llm = get_chat_llm(tier="fast", temperature=0.0).with_structured_output(PlanOutput)
-
     history_text = "\n".join(
         f"{m.type}: {_extract_text_content(m.content)}"
         for m in (state.get("messages") or [])[-6:]
@@ -238,7 +236,8 @@ async def planner_node(
             + ", ".join(names)
         )
 
-    plan: PlanOutput = await llm.ainvoke(
+    plan: PlanOutput = await invoke_structured(
+        PlanOutput,
         [
             SystemMessage(content=PLANNER_PROMPT),
             HumanMessage(
@@ -249,6 +248,8 @@ async def planner_node(
                 )
             ),
         ],
+        tier="fast",
+        temperature=0.0,
         config={"callbacks": _get_callbacks(config), "run_name": "planner_llm"},
     )
 
@@ -303,8 +304,6 @@ async def cypher_generator_node(
     state: AgentState, config: Optional[RunnableConfig] = None
 ) -> Dict[str, Any]:
     """Node 5: Generate schema-aware read-only Cypher queries (supports self-correction retries)."""
-    llm = get_chat_llm(tier="pro", temperature=0.0).with_structured_output(GeneratedCypher)
-
     retry_count = state.get("cypher_retry_count", 0)
     entities_json = json.dumps(state.get("resolved_entities") or [], indent=2)
     squad_json = json.dumps(state.get("squad_context") or {}, indent=2)
@@ -340,7 +339,8 @@ async def cypher_generator_node(
                 f"Fix the Cypher query so it is valid, read-only, and returns relevant rows.\n"
             )
 
-        res: GeneratedCypher = await llm.ainvoke(
+        res: GeneratedCypher = await invoke_structured(
+            GeneratedCypher,
             [
                 SystemMessage(content=CYPHER_GEN_SYSTEM_PROMPT),
                 HumanMessage(
@@ -352,6 +352,8 @@ async def cypher_generator_node(
                     )
                 ),
             ],
+            tier="pro",
+            temperature=0.0,
             config={"callbacks": _get_callbacks(config), "run_name": "cypher_generator_llm"},
         )
         generated.append(

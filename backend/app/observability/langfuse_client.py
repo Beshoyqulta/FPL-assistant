@@ -245,6 +245,28 @@ def create_langfuse_callback(
         return None
 
 
+def flush_langfuse() -> None:
+    """Flush any pending Langfuse traces/scores immediately."""
+    client = get_langfuse_client()
+    if client is not None:
+        try:
+            client.flush()
+        except Exception as exc:
+            logger.debug("Langfuse flush failed: %s", exc)
+
+
+def check_langfuse_auth() -> bool:
+    """Verify Langfuse host + public/secret keys actually authenticate."""
+    client = get_langfuse_client()
+    if client is None:
+        return False
+    try:
+        return bool(client.auth_check())
+    except Exception as exc:
+        logger.warning("Langfuse auth_check failed: %s", exc)
+        return False
+
+
 def log_trace_score(
     trace_id: str,
     name: str,

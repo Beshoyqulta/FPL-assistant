@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from app.config import get_settings
 from app.db.neo4j_client import get_neo4j_client
 from app.etl.sync import run_full_sync
-from app.observability.langfuse_client import get_langfuse_client
+from app.observability.langfuse_client import check_langfuse_auth, get_langfuse_client
 
 router = APIRouter(prefix="/api", tags=["admin"])
 
@@ -25,12 +25,14 @@ async def health() -> Dict[str, Any]:
     settings = get_settings()
     neo4j_ok = await get_neo4j_client().verify_connectivity()
     langfuse_ok = get_langfuse_client() is not None if settings.langfuse_enabled else False
+    langfuse_auth_ok = check_langfuse_auth() if langfuse_ok else False
     return {
         "status": "ok" if neo4j_ok else "degraded",
         "llm_provider": settings.llm_provider,
         "neo4j_connected": neo4j_ok,
         "langfuse_enabled": settings.langfuse_enabled,
         "langfuse_initialized": langfuse_ok,
+        "langfuse_auth_ok": langfuse_auth_ok,
         "daily_sync_enabled": settings.enable_daily_sync,
     }
 

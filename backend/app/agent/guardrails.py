@@ -7,7 +7,7 @@ from typing import Any, Optional
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
-from app.agent.llm import get_chat_llm, has_llm_credentials
+from app.agent.llm import has_llm_credentials, invoke_structured
 from app.agent.prompts import INPUT_GUARDRAIL_PROMPT, OUTPUT_GUARDRAIL_PROMPT
 from app.agent.state import GuardrailVerdict
 from app.config import Settings, get_settings
@@ -81,16 +81,16 @@ async def run_input_guardrail(
         )
 
     try:
-        llm = get_chat_llm(tier="fast", temperature=0.0, settings=cfg).with_structured_output(
-            InputGuardLLMResult
-        )
-
-        result: InputGuardLLMResult = await llm.ainvoke(
+        result: InputGuardLLMResult = await invoke_structured(
+            InputGuardLLMResult,
             [
                 SystemMessage(content=INPUT_GUARDRAIL_PROMPT),
                 HumanMessage(content=f"User message to inspect:\n{user_query}"),
             ],
+            tier="fast",
+            temperature=0.0,
             config={"callbacks": callbacks, "run_name": "input_guard_llm"},
+            settings=cfg,
         )
         return GuardrailVerdict(
             allowed=result.allowed,
@@ -134,11 +134,8 @@ async def run_output_guardrail(
         )
 
     try:
-        llm = get_chat_llm(tier="fast", temperature=0.0, settings=cfg).with_structured_output(
-            OutputGuardLLMResult
-        )
-
-        result: OutputGuardLLMResult = await llm.ainvoke(
+        result: OutputGuardLLMResult = await invoke_structured(
+            OutputGuardLLMResult,
             [
                 SystemMessage(content=OUTPUT_GUARDRAIL_PROMPT),
                 HumanMessage(
@@ -148,7 +145,10 @@ async def run_output_guardrail(
                     )
                 ),
             ],
+            tier="fast",
+            temperature=0.0,
             config={"callbacks": callbacks, "run_name": "output_guard_llm"},
+            settings=cfg,
         )
         return GuardrailVerdict(
             allowed=result.safe,

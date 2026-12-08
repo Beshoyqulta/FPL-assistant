@@ -14,15 +14,20 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # LLM Provider ("gemini" or "huggingface")
-    llm_provider: str = "gemini"
+    # LLM Provider ("openrouter", "gemini", or "huggingface")
+    llm_provider: str = "openrouter"
 
-    # Google Gemini (LLMs)
+    # OpenRouter (default free provider)
+    openrouter_api_key: str = ""
+    openrouter_model_fast: str = "liquid/lfm-3-1.7b:free"
+    openrouter_model_pro: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
+
+    # Google Gemini (optional)
     google_api_key: str = ""
     gemini_model_fast: str = "gemini-3.1-flash-lite-preview"
     gemini_model_pro: str = "gemini-3.1-pro-preview"
 
-    # Hugging Face Inference (used when LLM_PROVIDER=huggingface)
+    # Hugging Face Inference (optional)
     hf_token: str = ""
     hf_model_fast: str = "Qwen/Qwen2.5-7B-Instruct"
     hf_model_pro: str = "Qwen/Qwen2.5-32B-Instruct"

@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from app.agent.graph import get_agent_runtime
 from app.agent.prompts import PROMPT_VERSION
-from app.observability.langfuse_client import create_langfuse_callback
+from app.observability.langfuse_client import create_langfuse_callback, flush_langfuse
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/chat", tags=["chat"])
@@ -98,6 +98,8 @@ async def chat_stream(req: ChatRequest) -> StreamingResponse:
         except Exception as exc:
             logger.exception("Error streaming chat response")
             yield _sse_event("error", {"detail": str(exc), "trace_id": trace_id})
+        finally:
+            flush_langfuse()
 
     return StreamingResponse(
         event_generator(),
@@ -125,18 +127,21 @@ async def chat_sync(req: ChatRequest) -> Dict[str, Any]:
         tags=["chat", PROMPT_VERSION],
     )
 
-    state = await runtime.graph.ainvoke(
-        {
-            "messages": [HumanMessage(content=req.message)],
-            "user_query": req.message,
-            "manager_id": req.manager_id,
-            "trace_id": trace_id,
-        },
-        config={
-            "configurable": {"thread_id": thread_id},
-            "callbacks": [cb] if cb else [],
-        },
-    )
+    try:
+        state = await runtime.graph.ainvoke(
+            {
+                "messages": [HumanMessage(content=req.message)],
+                "user_query": req.message,
+                "manager_id": req.manager_id,
+                "trace_id": trace_id,
+            },
+            config={
+                "configurable": {"thread_id": thread_id},
+                "callbacks": [cb] if cb else [],
+            },
+        )
+    finally:
+        flush_langfuse()
     return {
         "thread_id": thread_id,
         "trace_id": trace_id,
