@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 650" width="1280" height="650">
+  <rect width="1280" height="650" fill="#ffffff"/>
+  
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7e22ce"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#ca8a04"/>
+    </marker>
+    <marker id="arrow-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+      .lane-title { font-size: 12px; font-weight: 700; }
+      .box-title { font-size: 12px; font-weight: 700; fill: #0f172a; }
+      .box-sub { font-size: 10.5px; fill: #334155; }
+      .edge-lbl { font-size: 10px; font-weight: 600; fill: #334155; }
+    </style>
+  </defs>
+
+  <text x="25" y="32" class="title">C3 — Dual-Path Architecture: Offline Ingestion Pipeline vs. Online Inference Flow</text>
+
+  <rect x="25" y="52" width="1230" height="155" rx="12" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
+  <rect x="25" y="52" width="1230" height="28" rx="12" fill="#ca8a04" opacity="0.14"/>
+  <text x="39" y="71" class="lane-title" fill="#a16207">PATH A — OFFLINE INGESTION &amp; INDEXING PIPELINE (Daily 04:00 UTC Cron / Admin Sync)</text>
+  <rect x="45" y="94" width="210" height="92" rx="10" fill="#ffffff" stroke="#ca8a04" stroke-width="1.6"/>
+  <text x="150.0" y="116" text-anchor="middle" class="box-title" style="fill:#0f172a">1. FPL API Fetcher</text>
+  <text x="150.0" y="132" text-anchor="middle" class="box-sub">bootstrap-static · fixtures</text>
+  <text x="150.0" y="146" text-anchor="middle" class="box-sub">element-summary (10x async)</text>
+  <text x="150.0" y="160" text-anchor="middle" class="box-sub">with 429 retry backoff</text>
+  <rect x="290" y="94" width="210" height="92" rx="10" fill="#ffffff" stroke="#ca8a04" stroke-width="1.6"/>
+  <text x="395.0" y="116" text-anchor="middle" class="box-title" style="fill:#0f172a">2. Feature Engineering</text>
+  <text x="395.0" y="132" text-anchor="middle" class="box-sub">Pandas cleaning + Per-90s</text>
+  <text x="395.0" y="146" text-anchor="middle" class="box-sub">xG/xA overperformance,</text>
+  <text x="395.0" y="160" text-anchor="middle" class="box-sub">value/£m &amp; pos percentiles</text>
+  <rect x="535" y="94" width="210" height="92" rx="10" fill="#ffffff" stroke="#ca8a04" stroke-width="1.6"/>
+  <text x="640.0" y="116" text-anchor="middle" class="box-title" style="fill:#0f172a">3. Profile &amp; Diff Hash</text>
+  <text x="640.0" y="132" text-anchor="middle" class="box-sub">Build player profile_text</text>
+  <text x="640.0" y="146" text-anchor="middle" class="box-sub">+ SHA-256 hash diff</text>
+  <text x="640.0" y="160" text-anchor="middle" class="box-sub">(skip unchanged players)</text>
+  <rect x="780" y="94" width="210" height="92" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
+  <text x="885.0" y="116" text-anchor="middle" class="box-title" style="fill:#0f172a">4. Local Embeddings</text>
+  <text x="885.0" y="132" text-anchor="middle" class="box-sub">all-MiniLM-L6-v2 (384d)</text>
+  <text x="885.0" y="146" text-anchor="middle" class="box-sub">CPU batch=128 normalized</text>
+  <text x="885.0" y="160" text-anchor="middle" class="box-sub">Zero API rate limits</text>
+  <rect x="1025" y="94" width="210" height="92" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+  <text x="1130.0" y="116" text-anchor="middle" class="box-title" style="fill:#0f172a">5. Idempotent Loader</text>
+  <text x="1130.0" y="132" text-anchor="middle" class="box-sub">UNWIND ... MERGE to Neo4j</text>
+  <text x="1130.0" y="146" text-anchor="middle" class="box-sub">Fulltext + 384d Vector Index</text>
+  <text x="1130.0" y="160" text-anchor="middle" class="box-sub">Auto-migrate dim changes</text>
+  <line x1="255" y1="140" x2="288" y2="140" stroke="#ca8a04" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <line x1="500" y1="140" x2="533" y2="140" stroke="#ca8a04" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <line x1="745" y1="140" x2="778" y2="140" stroke="#15803d" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <line x1="990" y1="140" x2="1023" y2="140" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <rect x="25" y="225" width="1230" height="40" rx="8" fill="#1d4ed8"/>
+  <text x="640" y="250" text-anchor="middle" style="font-size:12px;font-weight:700;fill:#ffffff;">FPL Knowledge Graph (Neo4j 5.x)  ·  Nodes: Player, Team, Position, Gameweek, Fixture  ·  Indexes: player_team_fulltext + player_profile_vector (384d)</text>
+
+  <rect x="25" y="285" width="1230" height="340" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2"/>
+  <rect x="25" y="285" width="1230" height="28" rx="12" fill="#7e22ce" opacity="0.14"/>
+  <text x="39" y="304" class="lane-title" fill="#6b21a8">PATH B — ONLINE INFERENCE &amp; GUARDRAILED GRAPHRAG FLOW (P95 Latency Budget &lt;= 3.5s, SSE Streaming)</text>
+  <rect x="45" y="330" width="175" height="88" rx="10" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8"/>
+  <text x="132.5" y="352" text-anchor="middle" class="box-title" style="fill:#0f172a">1. Input Guardrail</text>
+  <text x="132.5" y="368" text-anchor="middle" class="box-sub">Regex + Fast LLM (~150ms)</text>
+  <text x="132.5" y="382" text-anchor="middle" class="box-sub">Blocks Prompt/Cypher</text>
+  <text x="132.5" y="396" text-anchor="middle" class="box-sub">Injection &amp; Jailbreaks</text>
+  <rect x="45" y="465" width="175" height="55" rx="10" fill="#fecdd3" stroke="#be123c" stroke-width="1.5"/>
+  <text x="132.5" y="487" text-anchor="middle" class="box-title" style="fill:#0f172a">Safe Refusal</text>
+  <text x="132.5" y="503" text-anchor="middle" class="box-sub">Short-circuit END +</text>
+  <text x="132.5" y="517" text-anchor="middle" class="box-sub">Log block to Langfuse</text>
+  <rect x="250" y="330" width="175" height="88" rx="10" fill="#ffffff" stroke="#7e22ce" stroke-width="1.6"/>
+  <text x="337.5" y="352" text-anchor="middle" class="box-title" style="fill:#0f172a">2. Squad Loader</text>
+  <text x="337.5" y="368" text-anchor="middle" class="box-sub">Live Picks + Free Hit</text>
+  <text x="337.5" y="382" text-anchor="middle" class="box-sub">GW-1 Reversion +</text>
+  <text x="337.5" y="396" text-anchor="middle" class="box-sub">Free Transfers (~250ms)</text>
+  <rect x="455" y="330" width="185" height="88" rx="10" fill="#ffffff" stroke="#7e22ce" stroke-width="1.6"/>
+  <text x="547.5" y="352" text-anchor="middle" class="box-title" style="fill:#0f172a">3. Planner &amp; Compaction</text>
+  <text x="547.5" y="368" text-anchor="middle" class="box-sub">SQLite Hybrid Compaction</text>
+  <text x="547.5" y="382" text-anchor="middle" class="box-sub">+ 1-3 Sub-Queries</text>
+  <text x="547.5" y="396" text-anchor="middle" class="box-sub">(Fast LLM, ~350ms)</text>
+  <rect x="670" y="330" width="180" height="88" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="760.0" y="352" text-anchor="middle" class="box-title" style="fill:#0f172a">4. Entity Resolver</text>
+  <text x="760.0" y="368" text-anchor="middle" class="box-sub">Neo4j Fulltext + 384d</text>
+  <text x="760.0" y="382" text-anchor="middle" class="box-sub">Cosine Vector Search</text>
+  <text x="760.0" y="396" text-anchor="middle" class="box-sub">(~120ms)</text>
+  <rect x="880" y="330" width="175" height="88" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.8"/>
+  <text x="967.5" y="352" text-anchor="middle" class="box-title" style="fill:#0f172a">5. Cypher Generator</text>
+  <text x="967.5" y="368" text-anchor="middle" class="box-sub">Categorized Schema +</text>
+  <text x="967.5" y="382" text-anchor="middle" class="box-sub">Role-Based Few-Shots</text>
+  <text x="967.5" y="396" text-anchor="middle" class="box-sub">(Pro LLM, ~800ms)</text>
+  <rect x="1080" y="330" width="160" height="88" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+  <text x="1160.0" y="352" text-anchor="middle" class="box-title" style="fill:#0f172a">6. Read-Only Exec</text>
+  <text x="1160.0" y="368" text-anchor="middle" class="box-sub">Regex + EXPLAIN +</text>
+  <text x="1160.0" y="382" text-anchor="middle" class="box-sub">Read TX (~80ms)</text>
+  <text x="1160.0" y="396" text-anchor="middle" class="box-sub">Max 3 Retries</text>
+
+  <rect x="815" y="495" width="340" height="95" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.8"/>
+  <text x="985.0" y="517" text-anchor="middle" class="box-title" style="fill:#0f172a">7. FPL Analyst Synthesizer (Pro LLM, ~1100ms)</text>
+  <text x="985.0" y="533" text-anchor="middle" class="box-sub">Role-Based Underlying Stats (xG/xA/xGI/Bonus or Def)</text>
+  <text x="985.0" y="547" text-anchor="middle" class="box-sub">+ Next 3 GWs FDR + Free Transfer Plan (No total_points)</text>
+  <rect x="480" y="495" width="290" height="95" rx="10" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8"/>
+  <text x="625.0" y="517" text-anchor="middle" class="box-title" style="fill:#0f172a">8. Output Guardrail (Regex + Fast LLM, ~150ms)</text>
+  <text x="625.0" y="533" text-anchor="middle" class="box-sub">Blocks System Prompt / Secret Leaks</text>
+  <text x="625.0" y="547" text-anchor="middle" class="box-sub">&amp; Indirect Injection in News Fields</text>
+  <rect x="250" y="505" width="195" height="80" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
+  <text x="347.5" y="527" text-anchor="middle" class="box-title" style="fill:#0f172a">SSE Stream + Langfuse</text>
+  <text x="347.5" y="543" text-anchor="middle" class="box-sub">Stream to Web App +</text>
+  <text x="347.5" y="557" text-anchor="middle" class="box-sub">Async Trace/Feedback Flush</text>
+
+  <line x1="132" y1="418" x2="132" y2="463" stroke="#e11d48" stroke-width="2" marker-end="url(#arrow-rose)"/>
+  <text x="160" y="445" text-anchor="middle" class="edge-lbl">Blocked</text>
+  <line x1="220" y1="374" x2="248" y2="374" stroke="#15803d" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <line x1="425" y1="374" x2="453" y2="374" stroke="#7e22ce" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <line x1="640" y1="374" x2="668" y2="374" stroke="#7e22ce" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <line x1="850" y1="374" x2="878" y2="374" stroke="#7e22ce" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <line x1="1055" y1="374" x2="1078" y2="374" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <path d="M 1160 418 L 1160 452 L 967 452 L 967 420" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrow-amber)"/>
+  <text x="1064" y="446" text-anchor="middle" class="edge-lbl">Error / 0 rows retry (&lt;3)</text>
+  <path d="M 1185 418 L 1185 542 L 1157 542" fill="none" stroke="#15803d" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <line x1="815" y1="542" x2="772" y2="542" stroke="#7e22ce" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <line x1="480" y1="542" x2="447" y2="542" stroke="#15803d" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <text x="464" y="534" text-anchor="middle" class="edge-lbl">Safe</text>
+</svg>

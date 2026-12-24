@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from typing import Any, Dict, List, Optional
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
@@ -212,14 +213,46 @@ async def squad_loader_node(
         return {"squad_context": {"manager_id": manager_id, "error": str(exc)}}
 
 
+def compact_conversation_history(
+    messages: List[Any],
+    verbatim_window: int = 6,
+    max_summary_chars: int = 600,
+) -> str:
+    """Hybrid context compaction: keep recent turns verbatim and compact older turns."""
+    if not messages:
+        return ""
+    if len(messages) <= verbatim_window:
+        return "\n".join(
+            f"{m.type}: {_extract_text_content(m.content)}" for m in messages
+        )
+
+    older = messages[:-verbatim_window]
+    recent = messages[-verbatim_window:]
+
+    # Compact older turns into a bounded rolling summary (keeps user intents & key decisions)
+    older_snippets = []
+    for m in older:
+        text = _extract_text_content(m.content).replace("\n", " ").strip()
+        if text:
+            older_snippets.append(f"{m.type}: {text[:120]}")
+    summary_body = " | ".join(older_snippets)
+    if len(summary_body) > max_summary_chars:
+        summary_body = summary_body[:max_summary_chars].rsplit(" ", 1)[0] + "..."
+
+    recent_block = "\n".join(
+        f"{m.type}: {_extract_text_content(m.content)}" for m in recent
+    )
+    return (
+        f"[Compacted earlier context ({len(older)} turns)]: {summary_body}\n\n"
+        f"[Recent turns]:\n{recent_block}"
+    )
+
+
 async def planner_node(
     state: AgentState, config: Optional[RunnableConfig] = None
 ) -> Dict[str, Any]:
     """Node 3: Plan entity lookups, vector search, and 1-3 focused Cypher sub-queries."""
-    history_text = "\n".join(
-        f"{m.type}: {_extract_text_content(m.content)}"
-        for m in (state.get("messages") or [])[-6:]
-    )
+    history_text = compact_conversation_history(state.get("messages") or [])
     squad_summary = ""
     if state.get("squad_context") and state["squad_context"].get("players"):
         sq = state["squad_context"]
@@ -310,13 +343,43 @@ async def entity_resolver_node(
     return {"resolved_entities": resolved, "vector_hits": vector_hits}
 
 
+def _extract_raw_cypher(text: str) -> str:
+    """Extract a Cypher query from fenced code or MATCH ... RETURN text."""
+    fence = re.search(r"```(?:cypher)?\s*(.*?)```", text, flags=re.IGNORECASE | re.DOTALL)
+    if fence:
+        return fence.group(1).strip()
+    match = re.search(r"\bMATCH\b[\s\S]*\bRETURN\b[\s\S]*", text, flags=re.IGNORECASE)
+    if match:
+        return match.group(0).strip().rstrip(";")
+    return text.strip()
+
+
 async def cypher_generator_node(
     state: AgentState, config: Optional[RunnableConfig] = None
 ) -> Dict[str, Any]:
     """Node 5: Generate schema-aware read-only Cypher queries (supports self-correction retries)."""
     retry_count = state.get("cypher_retry_count", 0)
     entities_json = json.dumps(state.get("resolved_entities") or [], indent=2)
-    squad_json = json.dumps(state.get("squad_context") or {}, indent=2)
+    sq = state.get("squad_context") or {}
+    compact_squad = (
+        {
+            "bank_million": sq.get("bank_million"),
+            "free_transfers": sq.get("free_transfers_available"),
+            "free_hit_reverted_from_gw": sq.get("free_hit_reverted_from_gw"),
+            "players": [
+                {
+                    "id": p.get("id"),
+                    "name": p.get("web_name"),
+                    "pos": p.get("position"),
+                    "price": p.get("price_million"),
+                }
+                for p in (sq.get("players") or [])
+            ],
+        }
+        if sq.get("players")
+        else {}
+    )
+    squad_json = json.dumps(compact_squad)
 
     # On retry, only regenerate failed or empty sub-queries
     previous_attempts = state.get("cypher_attempts") or []
@@ -349,27 +412,45 @@ async def cypher_generator_node(
                 f"Fix the Cypher query so it is valid, read-only, and returns relevant rows.\n"
             )
 
-        res: GeneratedCypher = await invoke_structured(
-            GeneratedCypher,
-            [
-                SystemMessage(content=CYPHER_GEN_SYSTEM_PROMPT),
-                HumanMessage(
-                    content=(
-                        f"Resolved Entities from Neo4j:\n{entities_json}\n\n"
-                        f"Manager Squad Context (if any):\n{squad_json}\n\n"
-                        f"Sub-question to answer:\n{spec['sub_query']}\n"
-                        f"{feedback_block}"
-                    )
-                ),
-            ],
-            tier="pro",
-            temperature=0.0,
-            config={"callbacks": _get_callbacks(config), "run_name": "cypher_generator_llm"},
-        )
+        prompt_messages = [
+            SystemMessage(content=CYPHER_GEN_SYSTEM_PROMPT),
+            HumanMessage(
+                content=(
+                    f"Resolved Entities from Neo4j:\n{entities_json}\n\n"
+                    f"Manager Squad Context (if any):\n{squad_json}\n\n"
+                    f"Sub-question to answer:\n{spec['sub_query']}\n"
+                    f"{feedback_block}"
+                )
+            ),
+        ]
+        try:
+            res: GeneratedCypher = await invoke_structured(
+                GeneratedCypher,
+                prompt_messages,
+                tier="pro",
+                temperature=0.0,
+                config={"callbacks": _get_callbacks(config), "run_name": "cypher_generator_llm"},
+            )
+            cypher_text = res.cypher
+        except Exception as exc:
+            logger.warning("Structured Cypher parse failed, retrying as plain Cypher: %s", exc)
+            plain_llm = get_chat_llm(tier="pro", temperature=0.0, disable_reasoning=True)
+            plain_resp = await plain_llm.ainvoke(
+                [
+                    SystemMessage(
+                        content=CYPHER_GEN_SYSTEM_PROMPT
+                        + "\nReturn ONLY the raw Cypher query (no JSON, no explanation)."
+                    ),
+                    prompt_messages[1],
+                ],
+                config={"callbacks": _get_callbacks(config), "run_name": "cypher_generator_fallback"},
+            )
+            cypher_text = _extract_raw_cypher(_extract_text_content(plain_resp.content))
+
         generated.append(
             {
                 "sub_query": spec["sub_query"],
-                "cypher": res.cypher,
+                "cypher": cypher_text,
                 "attempt_number": retry_count + 1,
             }
         )

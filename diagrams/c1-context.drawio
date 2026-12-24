@@ -1,0 +1,54 @@
+<mxfile host="app.diagrams.net" modified="2026-12-23T13:30:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="c1-context" name="C1 System Context">
+    <mxGraphModel dx="1200" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t1" value="C1 — System Context Diagram: FPL Scout Enterprise AI Platform" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="760" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- Actors -->
+        <mxCell id="actor_user" value="FPL Manager (Web User)&#xa;[Person]&#xa;Scouts players, views pitch &amp; chips,&#xa;asks transfer &amp; captaincy questions" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0369a1;strokeWidth=2;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="60" y="130" width="230" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="actor_admin" value="Platform Admin / CI Cron&#xa;[Person / Automation]&#xa;Runs daily ETL sync, eval release&#xa;gates, and monitors drift/cost" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#b45309;strokeWidth=2;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="60" y="420" width="230" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Core System -->
+        <mxCell id="sys_core" value="FPL Scout AI Platform&#xa;[Software System]&#xa;&#xa;• FPL Scout Web App (Next.js 15)&#xa;• FPL Scout API Gateway (FastAPI)&#xa;• GraphRAG Orchestrator (LangGraph)&#xa;• Bidirectional Guardrails &amp; LLM Gateway&#xa;• FPL Knowledge Graph (Neo4j 5.x)&#xa;• Conversation State Store (SQLite)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;strokeWidth=3;fontStyle=1;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="430" y="210" width="330" height="220" as="geometry" />
+        </mxCell>
+
+        <!-- External Systems -->
+        <mxCell id="ext_fpl" value="Official Premier League FPL API&#xa;[External System]&#xa;Public bootstrap stats, fixtures,&#xa;element summaries, live points,&#xa;manager picks &amp; chip history" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#475569;strokeWidth=2;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="890" y="90" width="250" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_llm" value="External LLM Providers&#xa;[External System]&#xa;OpenRouter (Liquid / Nemotron),&#xa;Google Gemini, or HF Inference&#xa;via LLM Gateway abstraction" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#6d28d9;strokeWidth=2;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="890" y="265" width="250" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_lf" value="Observability &amp; Eval Platform&#xa;(Langfuse Cloud)&#xa;[External System]&#xa;Node-level traces, latency/cost,&#xa;golden evals &amp; user feedback" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fce7f3;strokeColor=#be185d;strokeWidth=2;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="890" y="440" width="250" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- Relationships -->
+        <mxCell id="e1" value="HTTPS / SSE Chat &amp;&#xa;Squad Pitch View" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0369a1;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="actor_user" target="sys_core">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="POST /api/admin/sync&#xa;(X-Admin-Key) &amp; Eval Gates" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#b45309;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="actor_admin" target="sys_core">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="HTTPS JSON&#xa;(Daily ETL + Live Picks)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#475569;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="sys_core" target="ext_fpl">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="HTTPS Inference&#xa;(Planner, Cypher, Synthesis)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6d28d9;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="sys_core" target="ext_llm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="Traces, Guardrail Scores&#xa;&amp; Human Feedback" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#be185d;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="sys_core" target="ext_lf">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

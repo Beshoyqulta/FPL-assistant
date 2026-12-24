@@ -1,0 +1,109 @@
+<mxfile host="app.diagrams.net" modified="2026-12-02T19:30:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="fpl-neo4j-schema" name="Neo4j Knowledge Graph Schema">
+    <mxGraphModel dx="1500" dy="950" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1550" pageHeight="980" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="FPL GraphRAG — Neo4j Knowledge Graph Schema &amp; Hybrid Indexes" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#1e293b;" vertex="1" parent="1">
+          <mxGeometry x="30" y="15" width="760" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- NODE: Player -->
+        <mxCell id="node_player" value="(:Player)  [PK: id (int)]&#xa;─────────────────────────────&#xa;• Identity: full_name, web_name, first/second_name,&#xa;  team, team_name, element_type, position&#xa;• Price &amp; Market: price_million, now_cost, starting_price,&#xa;  price_change_million, selected_by_percent,&#xa;  net_transfers, net_transfers_event, transfer_in_share&#xa;• Availability &amp; Set Pieces: status, news,&#xa;  chance_of_playing_next_round, penalties_order,&#xa;  corners_and_indirect_freekicks_order, direct_freekicks_order&#xa;• Season Totals: total_points, minutes, starts, goals_scored,&#xa;  assists, clean_sheets, goals_conceded, saves, bonus, bps,&#xa;  defensive_contribution, tackles, recoveries, ict_index&#xa;• Expected &amp; Form: form, points_per_game, ep_next,&#xa;  expected_goals, expected_assists, expected_goal_involvements&#xa;• Derived Per-90s: *_per_90 (goals, assists, xG, xA, xGI,&#xa;  threat, creativity, influence, bonus, bps, def_contrib)&#xa;• Overperformance: goal/assist/gi/defensive_overperformance&#xa;• Value &amp; Percentiles: *_per_million, *_per_90_percentile&#xa;• Semantic RAG: profile_text, profile_text_hash,&#xa;  embedding (float[384], all-MiniLM-L6-v2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="380" height="380" as="geometry" />
+        </mxCell>
+
+        <!-- NODE: Position -->
+        <mxCell id="node_position" value="(:Position)  [PK: id (1..4)]&#xa;──────────────────────&#xa;• id: 1 | 2 | 3 | 4&#xa;• name: Goalkeeper | Defender |&#xa;  Midfielder | Forward&#xa;• short_name: GKP | DEF | MID | FWD" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef9c3;strokeColor=#ca8a04;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="540" width="260" height="120" as="geometry" />
+        </mxCell>
+
+        <!-- NODE: Team -->
+        <mxCell id="node_team" value="(:Team)  [PK: id (int)]&#xa;──────────────────────────&#xa;• id, name, short_name&#xa;• strength (1..5)&#xa;• strength_overall_home / away&#xa;• strength_attack_home / away&#xa;• strength_defence_home / away&#xa;• position, points, form" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="80" width="260" height="165" as="geometry" />
+        </mxCell>
+
+        <!-- NODE: Fixture -->
+        <mxCell id="node_fixture" value="(:Fixture)  [PK: id (int)]&#xa;──────────────────────────&#xa;• id, event (gameweek id)&#xa;• kickoff_time (ISO timestamp)&#xa;• finished (bool), started (bool)&#xa;• team_h (int), team_a (int)&#xa;• team_h_score, team_a_score&#xa;• team_h_difficulty (1..5)&#xa;• team_a_difficulty (1..5)&#xa;• minutes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#7e22ce;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="580" y="340" width="260" height="175" as="geometry" />
+        </mxCell>
+
+        <!-- NODE: Gameweek -->
+        <mxCell id="node_gw" value="(:Gameweek)  [PK: id (1..38)]&#xa;──────────────────────────&#xa;• id, name (&quot;Gameweek 15&quot;)&#xa;• deadline_time&#xa;• finished (bool)&#xa;• is_current (bool), is_next (bool)&#xa;• average_entry_score&#xa;• highest_score" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fce7f3;strokeColor=#db2777;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="350" width="250" height="155" as="geometry" />
+        </mxCell>
+
+        <!-- RELATIONSHIPS -->
+        <mxCell id="rel_plays_for" value="[:PLAYS_FOR]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1d4ed8;strokeWidth=2;fontStyle=1;fontSize=11;" edge="1" parent="1" source="node_player" target="node_team">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="500" y="160" />
+              <mxPoint x="500" y="160" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="rel_has_pos" value="[:HAS_POSITION]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#ca8a04;strokeWidth=2;fontStyle=1;fontSize=11;" edge="1" parent="1" source="node_player" target="node_position">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rel_played_in" value="[:PLAYED_IN]&#xa;{round, total_points, minutes,&#xa;goals_scored, assists, clean_sheets,&#xa;bonus, bps, expected_goals,&#xa;expected_assists, expected_goal_involvements,&#xa;ict_index, value, was_home}" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#15803d;strokeWidth=2;fontStyle=1;fontSize=10;" edge="1" parent="1" source="node_player" target="node_fixture">
+          <mxGeometry x="0.05" y="10" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="490" y="425" />
+              <mxPoint x="490" y="425" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="rel_home_in" value="[:HOME_IN {difficulty: 1..5}]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7e22ce;strokeWidth=2;fontStyle=1;fontSize=10;" edge="1" parent="1" source="node_team" target="node_fixture">
+          <mxGeometry x="-0.1" y="-55" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="655" y="290" />
+              <mxPoint x="655" y="290" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="rel_away_in" value="[:AWAY_IN {difficulty: 1..5}]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#9333ea;strokeWidth=2;dashed=1;fontStyle=1;fontSize=10;" edge="1" parent="1" source="node_team" target="node_fixture">
+          <mxGeometry x="-0.1" y="55" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="765" y="290" />
+              <mxPoint x="765" y="290" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="rel_in_gw" value="[:IN_GAMEWEEK]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#db2777;strokeWidth=2;fontStyle=1;fontSize=11;" edge="1" parent="1" source="node_fixture" target="node_gw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- INDEXES & CONSTRAINTS BOX -->
+        <mxCell id="grp_idx" value="Constraints, B-Tree, Full-Text &amp; Vector Indexes" style="swimlane;whiteSpace=wrap;html=1;rounded=1;fillColor=#f8fafc;strokeColor=#334155;fontStyle=1;fontSize=13;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="350" y="560" width="930" height="190" as="geometry" />
+        </mxCell>
+
+        <mxCell id="idx_unique" value="Unique Constraints&#xa;• Player.id IS UNIQUE&#xa;• Team.id IS UNIQUE&#xa;• Position.id IS UNIQUE&#xa;• Gameweek.id IS UNIQUE&#xa;• Fixture.id IS UNIQUE" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="grp_idx">
+          <mxGeometry x="20" y="45" width="210" height="125" as="geometry" />
+        </mxCell>
+
+        <mxCell id="idx_btree" value="Lookup Indexes&#xa;• Player(web_name)&#xa;• Player(full_name)&#xa;• Team(name)&#xa;&#xa;Read-Only Guard:&#xa;EXPLAIN + Read TX only" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="grp_idx">
+          <mxGeometry x="250" y="45" width="190" height="125" as="geometry" />
+        </mxCell>
+
+        <mxCell id="idx_ft" value="Full-Text Index&#xa;player_team_fulltext&#xa;Labels: Player | Team&#xa;Fields: full_name, web_name,&#xa;second_name, name, short_name, news&#xa;(Used for fuzzy entity resolution)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="grp_idx">
+          <mxGeometry x="460" y="45" width="220" height="125" as="geometry" />
+        </mxCell>
+
+        <mxCell id="idx_vec" value="Vector Index (GraphRAG)&#xa;player_profile_vector&#xa;Label: Player(embedding)&#xa;Dims: 384 | Similarity: cosine&#xa;Model: all-MiniLM-L6-v2 (local)&#xa;(Semantic injury/set-piece search)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="grp_idx">
+          <mxGeometry x="700" y="45" width="210" height="125" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

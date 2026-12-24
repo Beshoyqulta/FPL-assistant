@@ -1,0 +1,95 @@
+<mxfile host="app.diagrams.net" modified="2026-12-23T13:30:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="c2-deployment" name="C2 Service Deployment">
+    <mxGraphModel dx="1300" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="800" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t2" value="C2 — Service Deployment View (Day-1 Free Live Stack &amp; Enterprise Scale Path)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="30" y="18" width="900" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- Vercel Edge -->
+        <mxCell id="zone_fe" value="Vercel Edge / CDN (HTTPS)" style="swimlane;rounded=1;fillColor=#eff6ff;strokeColor=#2563eb;fontStyle=1;fontSize=12;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="30" y="70" width="250" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_web" value="FPL Scout Web App&#xa;(Next.js 15.5)&#xa;• PitchView (Kits, FDR, Chips)&#xa;• ChatPanel (SSE Streaming)&#xa;• ManagerBar (URL + LocalStorage)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;fontSize=11;" vertex="1" parent="zone_fe">
+          <mxGeometry x="20" y="50" width="210" height="170" as="geometry" />
+        </mxCell>
+
+        <!-- Backend Compute -->
+        <mxCell id="zone_be" value="Application Compute (HF Spaces 16GB / K8s API Pods)" style="swimlane;rounded=1;fillColor=#f0fdf4;strokeColor=#15803d;fontStyle=1;fontSize=12;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="340" y="70" width="520" height="430" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_api" value="FPL Scout API Gateway (FastAPI / Uvicorn)&#xa;/api/chat/stream · /api/squad/{id} · /api/feedback · /api/admin/sync" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;fontStyle=1;fontSize=11;" vertex="1" parent="zone_be">
+          <mxGeometry x="20" y="45" width="480" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_guard" value="Bidirectional Guardrails&#xa;Input &amp; Output Injection/Leak Defense" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe4e6;strokeColor=#e11d48;fontSize=11;" vertex="1" parent="zone_be">
+          <mxGeometry x="20" y="125" width="230" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_lg" value="GraphRAG Orchestrator&#xa;(LangGraph 8-Node State Machine)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#7e22ce;fontSize=11;" vertex="1" parent="zone_be">
+          <mxGeometry x="270" y="125" width="230" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_gw" value="LLM Gateway (llm.py)&#xa;OpenRouter / Gemini / HF + Fallback" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0e7ff;strokeColor=#4338ca;fontSize=11;" vertex="1" parent="zone_be">
+          <mxGeometry x="20" y="210" width="230" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_emb" value="Local Embedding Service&#xa;all-MiniLM-L6-v2 (384d, CPU)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;fontSize=11;" vertex="1" parent="zone_be">
+          <mxGeometry x="270" y="210" width="230" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_etl" value="Offline ETL &amp; Sync Pipeline&#xa;Pandas Features + MERGE Loader" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef9c3;strokeColor=#ca8a04;fontSize=11;" vertex="1" parent="zone_be">
+          <mxGeometry x="20" y="295" width="230" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_sq" value="Conversation State Store&#xa;SQLite Checkpointer (Postgres in Prod)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=10;fillColor=#f1f5f9;strokeColor=#475569;fontSize=11;" vertex="1" parent="zone_be">
+          <mxGeometry x="270" y="290" width="230" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_ext" value="Round 2 Hooks: RBAC Tool Registry &amp; HITL Approval Gate (extensions.py)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#64748b;dashed=1;fontSize=10;" vertex="1" parent="zone_be">
+          <mxGeometry x="20" y="380" width="480" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- GitHub Actions -->
+        <mxCell id="zone_ci" value="CI/CD &amp; Scheduler (GitHub Actions)" style="swimlane;rounded=1;fillColor=#fefce8;strokeColor=#ca8a04;fontStyle=1;fontSize=12;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="30" y="360" width="250" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_cron" value="Daily Sync Cron (04:00 UTC)&#xa;&amp; Eval Release Gate Runner&#xa;(pytest + run_eval --enforce-gates)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ca8a04;fontSize=11;" vertex="1" parent="zone_ci">
+          <mxGeometry x="20" y="45" width="210" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- Managed Cloud Data & External -->
+        <mxCell id="zone_cloud" value="Managed Cloud Data, LLM &amp; Observability" style="swimlane;rounded=1;fillColor=#f8fafc;strokeColor=#475569;fontStyle=1;fontSize=12;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="920" y="70" width="330" height="430" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_neo" value="FPL Knowledge Graph (Neo4j AuraDB)&#xa;TLS Bolt (neo4j+s://)&#xa;• 5 Node Labels, 6 Rel Types&#xa;• Fulltext + 384d Cosine Vector Index" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=10;fillColor=#dbeafe;strokeColor=#1d4ed8;fontSize=11;" vertex="1" parent="zone_cloud">
+          <mxGeometry x="25" y="45" width="280" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_llm" value="External LLM Providers&#xa;OpenRouter (Liquid 1.7B / Nemotron)&#xa;Fallback: Gemini / HF Inference" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#6d28d9;fontSize=11;" vertex="1" parent="zone_cloud">
+          <mxGeometry x="25" y="160" width="280" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_fpl" value="Official Premier League FPL API&#xa;bootstrap-static · fixtures · live · picks" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontSize=11;" vertex="1" parent="zone_cloud">
+          <mxGeometry x="25" y="255" width="280" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_lf" value="Observability &amp; Eval Platform&#xa;(Langfuse Cloud)&#xa;Traces, Guardrails, Feedback, Evals" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fce7f3;strokeColor=#be185d;fontSize=11;" vertex="1" parent="zone_cloud">
+          <mxGeometry x="25" y="340" width="280" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- Connectors -->
+        <mxCell id="ce1" value="HTTPS / SSE" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2563eb;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="c2_web" target="c2_api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce2" value="X-Admin-Key" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#ca8a04;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="c2_cron" target="c2_etl">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce3" value="Bolt TLS" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1d4ed8;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="zone_be" target="c2_neo">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce4" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6d28d9;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="c2_gw" target="c2_llm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce5" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#d97706;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="c2_etl" target="c2_fpl">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce6" value="Async Flush" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#be185d;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="zone_be" target="c2_lf">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

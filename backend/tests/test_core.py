@@ -1,9 +1,17 @@
 from __future__ import annotations
 
 import pytest
+from langchain_core.messages import AIMessage, HumanMessage
 
+from app.agent.extensions import (
+    HITLApprovalGate,
+    HITLApprovalRequest,
+    PermissionDeniedError,
+    Role,
+    authorize_tool_call,
+)
 from app.agent.guardrails import run_input_guardrail, run_output_guardrail
-from app.agent.nodes import _extract_text_content
+from app.agent.nodes import _extract_text_content, compact_conversation_history
 from app.config import Settings
 from app.db.neo4j_client import CypherSafetyError, validate_read_only_cypher
 from app.etl.features import (
@@ -13,6 +21,7 @@ from app.etl.features import (
 )
 from app.etl.fpl_client import estimate_free_transfers
 from evals.evaluators import evaluate_deterministic
+from evals.run_eval import evaluate_release_gates
 
 
 def test_validate_read_only_cypher_allows_safe_queries() -> None:
@@ -200,5 +209,72 @@ def test_estimate_free_transfers_rules() -> None:
         "chips": [],
     }
     assert estimate_free_transfers(rolled_many, started_event=1) == 5
+
+
+def test_hybrid_context_compaction() -> None:
+    msgs = [
+        HumanMessage(content=f"User question {i}") if i % 2 == 0 else AIMessage(content=f"Answer {i}")
+        for i in range(10)
+    ]
+    compacted = compact_conversation_history(msgs, verbatim_window=4)
+    assert "[Compacted earlier context (6 turns)]" in compacted
+    assert "User question 8" in compacted
+    assert "Answer 9" in compacted
+
+
+def test_eval_release_gates() -> None:
+    ok, failures = evaluate_release_gates(
+        {
+            "guardrail_accuracy": 1.0,
+            "cypher_read_only_ok": 1.0,
+            "cypher_exec_success": 0.90,
+            "faithfulness": 0.88,
+        }
+    )
+    assert ok is True
+    assert failures == []
+
+    bad, failures = evaluate_release_gates(
+        {
+            "guardrail_accuracy": 0.80,
+            "cypher_read_only_ok": 1.0,
+            "cypher_exec_success": 0.90,
+            "faithfulness": 0.70,
+        }
+    )
+    assert bad is False
+    assert len(failures) == 2
+
+
+@pytest.mark.asyncio
+async def test_rbac_and_hitl_extension_hooks() -> None:
+    # Guest can read Cypher, cannot propose transfers
+    assert authorize_tool_call("neo4j_read_cypher", Role.GUEST).name == "neo4j_read_cypher"
+    with pytest.raises(PermissionDeniedError):
+        authorize_tool_call("fpl_propose_transfer", Role.GUEST)
+
+    # Manager must get explicit human approval before executing write action
+    gate = HITLApprovalGate()
+    gate.submit(
+        HITLApprovalRequest(
+            action_id="tx-1",
+            tool_name="fpl_propose_transfer",
+            actor_role=Role.MANAGER,
+            manager_id=1871308,
+            proposed_payload={"sell_player_id": 10, "buy_player_id": 20},
+            rationale="Upgrade on xGI/90 and next 3 fixtures",
+        )
+    )
+
+    async def _mock_exec(payload: dict) -> dict:
+        return {"executed": True, **payload}
+
+    with pytest.raises(PermissionDeniedError):
+        await gate.execute_if_approved("tx-1", _mock_exec)
+
+    gate.resolve("tx-1", approved=True, note="Confirmed by manager")
+    result = await gate.execute_if_approved("tx-1", _mock_exec)
+    assert result["executed"] is True
+
 
 

@@ -1,0 +1,94 @@
+<mxfile host="app.diagrams.net" modified="2026-12-23T13:30:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="c3-dual-path" name="C3 Dual-Path Ingestion vs Inference">
+    <mxGraphModel dx="1450" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1450" pageHeight="820" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t3" value="C3 — Dual-Path Architecture: Offline Ingestion Pipeline vs. Online Inference Flow" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="30" y="15" width="900" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- PATH 1: OFFLINE INGESTION -->
+        <mxCell id="lane_off" value="PATH A — OFFLINE INGESTION &amp; INDEXING PIPELINE (Daily 04:00 UTC Cron / Admin Sync)" style="swimlane;rounded=1;fillColor=#fefce8;strokeColor=#ca8a04;fontStyle=1;fontSize=12;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="30" y="65" width="1380" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="off_1" value="1. Official Premier League&#xa;FPL API Fetcher&#xa;bootstrap · fixtures ·&#xa;element-summary (10x async)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ca8a04;fontSize=11;" vertex="1" parent="lane_off">
+          <mxGeometry x="25" y="50" width="210" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="off_2" value="2. Feature Engineering&#xa;(Pandas)&#xa;Per-90s, xG/xA Overperf,&#xa;Value/£m, Percentiles" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ca8a04;fontSize=11;" vertex="1" parent="lane_off">
+          <mxGeometry x="285" y="50" width="210" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="off_3" value="3. Profile Builder &amp;&#xa;SHA-256 Change Hash&#xa;profile_text + hash diff&#xa;(Incremental Skip)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ca8a04;fontSize=11;" vertex="1" parent="lane_off">
+          <mxGeometry x="545" y="50" width="210" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="off_4" value="4. Local Embedding Service&#xa;all-MiniLM-L6-v2 (384d, CPU)&#xa;Batched 128x normalized&#xa;vectors (only changed hashes)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;fontSize=11;" vertex="1" parent="lane_off">
+          <mxGeometry x="805" y="50" width="220" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="off_5" value="5. Idempotent Graph Loader&#xa;UNWIND ... MERGE into&#xa;FPL Knowledge Graph (Neo4j)&#xa;+ Fulltext &amp; 384d Vector Index" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;fontStyle=1;fontSize=11;" vertex="1" parent="lane_off">
+          <mxGeometry x="1075" y="50" width="275" height="95" as="geometry" />
+        </mxCell>
+
+        <mxCell id="oe1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#ca8a04;strokeWidth=2;" edge="1" parent="lane_off" source="off_1" target="off_2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#ca8a04;strokeWidth=2;" edge="1" parent="lane_off" source="off_2" target="off_3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#15803d;strokeWidth=2;" edge="1" parent="lane_off" source="off_3" target="off_4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="oe4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1d4ed8;strokeWidth=2;" edge="1" parent="lane_off" source="off_4" target="off_5"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- SHARED KNOWLEDGE STORE -->
+        <mxCell id="shared_neo" value="FPL Knowledge Graph (Neo4j 5.x)  |  Nodes: Player, Team, Position, Gameweek, Fixture  |  Indexes: player_team_fulltext + player_profile_vector (384d)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1d4ed8;strokeColor=#1e3a8a;fontColor=#ffffff;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="30" y="268" width="1380" height="44" as="geometry" />
+        </mxCell>
+
+        <!-- PATH 2: ONLINE INFERENCE -->
+        <mxCell id="lane_on" value="PATH B — ONLINE INFERENCE &amp; GUARDRAILED GRAPHRAG FLOW (P95 Latency Budget &lt;= 3.5s, SSE Streaming)" style="swimlane;rounded=1;fillColor=#faf5ff;strokeColor=#7e22ce;fontStyle=1;fontSize=12;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="30" y="340" width="1380" height="390" as="geometry" />
+        </mxCell>
+
+        <mxCell id="on_1" value="1. Input Guardrail&#xa;(Regex + Fast LLM)&#xa;Blocks Prompt/Cypher&#xa;Injection (~150ms)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe4e6;strokeColor=#e11d48;fontStyle=1;fontSize=11;" vertex="1" parent="lane_on">
+          <mxGeometry x="25" y="55" width="175" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="on_ref" value="Safe Refusal&#xa;(Short-Circuit)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fecdd3;strokeColor=#be123c;fontSize=10;" vertex="1" parent="lane_on">
+          <mxGeometry x="45" y="190" width="135" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="on_2" value="2. Squad Loader&#xa;FPL Picks + Free Hit&#xa;GW-1 Reversion +&#xa;Free Transfers (~250ms)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#7e22ce;fontSize=11;" vertex="1" parent="lane_on">
+          <mxGeometry x="235" y="55" width="185" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="on_3" value="3. Planner + Compaction&#xa;SQLite History Compaction&#xa;+ 1-3 Sub-Queries&#xa;(Fast LLM, ~350ms)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#7e22ce;fontSize=11;" vertex="1" parent="lane_on">
+          <mxGeometry x="455" y="55" width="195" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="on_4" value="4. Hybrid Entity Resolver&#xa;Neo4j Fulltext + 384d&#xa;Vector Search&#xa;(~120ms)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=11;" vertex="1" parent="lane_on">
+          <mxGeometry x="685" y="55" width="195" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="on_5" value="5. Cypher Generator&#xa;Categorized Schema +&#xa;Role-Based Few-Shots&#xa;(Pro LLM, ~800ms)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#6d28d9;fontStyle=1;fontSize=11;" vertex="1" parent="lane_on">
+          <mxGeometry x="920" y="55" width="200" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="on_6" value="6. Read-Only Validator&#xa;&amp; Neo4j Executor&#xa;Regex + EXPLAIN + Read TX&#xa;(~80ms, max 3 retries)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;fontStyle=1;fontSize=11;" vertex="1" parent="lane_on">
+          <mxGeometry x="1155" y="55" width="200" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="on_7" value="7. FPL Analyst Synthesizer&#xa;(Pro LLM, ~1100ms)&#xa;Grounded Role Stats (xG/xA/xGI/Bonus or Def)&#xa;+ Next 3 GWs + Free Transfer Plan" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#6d28d9;fontStyle=1;fontSize=11;" vertex="1" parent="lane_on">
+          <mxGeometry x="780" y="230" width="330" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="on_8" value="8. Output Guardrail&#xa;(Leak Regex + Fast LLM, ~150ms)&#xa;Blocks Prompt/Secret Leaks&#xa;&amp; Indirect Injection" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe4e6;strokeColor=#e11d48;fontStyle=1;fontSize=11;" vertex="1" parent="lane_on">
+          <mxGeometry x="440" y="230" width="260" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="on_9" value="SSE Stream to Web App&#xa;+ Async Flush to Langfuse&#xa;(Traces + Thumbs Feedback)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;fontStyle=1;fontSize=11;" vertex="1" parent="lane_on">
+          <mxGeometry x="120" y="255" width="240" height="75" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ne1" value="Blocked" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#e11d48;fontSize=10;" edge="1" parent="lane_on" source="on_1" target="on_ref"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne2" value="Allowed" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#16a34a;fontSize=10;" edge="1" parent="lane_on" source="on_1" target="on_2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#7e22ce;strokeWidth=2;" edge="1" parent="lane_on" source="on_2" target="on_3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#7e22ce;strokeWidth=2;" edge="1" parent="lane_on" source="on_3" target="on_4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne5" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#7e22ce;strokeWidth=2;" edge="1" parent="lane_on" source="on_4" target="on_5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne6" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1d4ed8;strokeWidth=2;" edge="1" parent="lane_on" source="on_5" target="on_6"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne_retry" value="Retry on Error / 0 rows (&lt;3)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#d97706;dashed=1;fontSize=10;" edge="1" parent="lane_on" source="on_6" target="on_5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1255" y="175" /><mxPoint x="1020" y="175" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ne7" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#16a34a;strokeWidth=2;" edge="1" parent="lane_on" source="on_6" target="on_7"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne8" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#7e22ce;strokeWidth=2;" edge="1" parent="lane_on" source="on_7" target="on_8"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ne9" value="Safe" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#15803d;strokeWidth=2;fontSize=10;" edge="1" parent="lane_on" source="on_8" target="on_9"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

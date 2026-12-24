@@ -29,6 +29,7 @@ def get_chat_llm(
     tier: Literal["fast", "pro"] = "fast",
     temperature: float = 0.0,
     settings: Optional[Settings] = None,
+    disable_reasoning: bool = False,
 ) -> Any:
     """Return a LangChain ChatModel for OpenRouter, Google Gemini, or Hugging Face."""
     cfg = settings or get_settings()
@@ -40,12 +41,18 @@ def get_chat_llm(
         model_name = (
             cfg.openrouter_model_pro if tier == "pro" else cfg.openrouter_model_fast
         )
+        reasoning_cfg = (
+            {"enabled": False}
+            if (disable_reasoning or tier == "fast")
+            else {"effort": "low"}
+        )
         return ChatOpenRouter(
             model=model_name,
             api_key=cfg.openrouter_api_key or None,
             temperature=temperature,
-            max_tokens=2048,
+            max_tokens=4096,
             max_retries=2,
+            reasoning=reasoning_cfg,
         )
 
     if provider == "huggingface":
@@ -138,16 +145,17 @@ async def invoke_structured(
     last_exc: Optional[Exception] = None
     for idx, active_tier in enumerate(tiers_to_try):
         try:
-            llm = get_chat_llm(tier=active_tier, temperature=temperature, settings=cfg)
+            llm = get_chat_llm(
+                tier=active_tier,
+                temperature=temperature,
+                settings=cfg,
+                disable_reasoning=True,
+            )
             response = await llm.ainvoke(patched_messages, config=config)
             raw = response.content if isinstance(response.content, str) else str(response.content)
-            if not raw.strip():
-                # Some reasoning models put output in additional_kwargs if content is empty
-                extra = getattr(response, "additional_kwargs", {}) or {}
-                raw = str(extra.get("reasoning_content") or extra.get("reasoning") or "")
             json_str = _extract_json_object(raw)
-            if not json_str:
-                raise ValueError("Model returned empty response.")
+            if not json_str or not json_str.startswith("{"):
+                raise ValueError(f"Model did not return a JSON object: {raw[:120]!r}")
             return schema_cls.model_validate_json(json_str)
         except Exception as exc:
             last_exc = exc

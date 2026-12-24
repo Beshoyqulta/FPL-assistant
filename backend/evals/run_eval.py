@@ -4,10 +4,11 @@ import argparse
 import asyncio
 import json
 import logging
+import sys
 import time
 import uuid
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 from langchain_core.messages import HumanMessage
 
@@ -24,6 +25,25 @@ logger = logging.getLogger(__name__)
 
 DATASET_NAME = "fpl-graphrag-eval-v1"
 DATASET_PATH = Path(__file__).resolve().parent / "dataset.json"
+
+# Release Gate Thresholds (CI/CD blocks deployment if any gate fails)
+RELEASE_GATES: Dict[str, float] = {
+    "guardrail_accuracy": 0.95,
+    "cypher_read_only_ok": 1.00,
+    "cypher_exec_success": 0.85,
+    "faithfulness": 0.80,
+}
+
+
+def evaluate_release_gates(averages: Dict[str, float]) -> Tuple[bool, List[str]]:
+    """Check eval averages against production release gates."""
+    failures: List[str] = []
+    for metric, threshold in RELEASE_GATES.items():
+        if metric in averages and averages[metric] < threshold:
+            failures.append(
+                f"GATE FAILED: {metric}={averages[metric]:.3f} < threshold {threshold:.2f}"
+            )
+    return len(failures) == 0, failures
 
 
 def sync_dataset_to_langfuse(cases: List[Dict[str, Any]]) -> None:
@@ -141,6 +161,11 @@ def main() -> None:
     parser.add_argument("--run-name", default=f"eval-{PROMPT_VERSION}", help="Langfuse run tag")
     parser.add_argument("--no-judge", action="store_true", help="Skip LLM-as-a-judge scoring")
     parser.add_argument("--limit", type=int, default=None, help="Limit number of dataset cases")
+    parser.add_argument(
+        "--enforce-gates",
+        action="store_true",
+        help="Exit with code 1 if any production release gate fails",
+    )
     args = parser.parse_args()
 
     summary = asyncio.run(
@@ -151,6 +176,12 @@ def main() -> None:
         )
     )
     print(json.dumps(summary["averages"], indent=2))
+    passed, failures = evaluate_release_gates(summary["averages"])
+    if failures:
+        for msg in failures:
+            logger.error(msg)
+    if args.enforce_gates and not passed:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
